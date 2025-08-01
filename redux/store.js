@@ -9,6 +9,7 @@ import blogReducer from './slices/blogSlice';
 import userReducer from './slices/userSlice';
 import subscriptionReducer from './slices/subscriptionSlice';
 import notificationReducer from './slices/notificationSlice';
+import commentReducer from './slices/commentSlice';
 import uiReducer from './slices/uiSlice';
 
 // Persist configuration
@@ -33,6 +34,7 @@ export const store = configureStore({
     user: persistReducer(persistConfig, userReducer),
     subscription: persistReducer(persistConfig, subscriptionReducer),
     notifications: notificationReducer,
+    comments: commentReducer,
     ui: uiReducer,
   },
   middleware: (getDefaultMiddleware) =>

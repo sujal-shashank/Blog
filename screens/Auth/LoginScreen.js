@@ -4,27 +4,24 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  ScrollView,
   Alert,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
-  Image,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useDispatch, useSelector } from 'react-redux';
-import { signInUser } from '../../redux/slices/authSlice';
-import { selectAuthLoading, selectAuthError } from '../../redux/slices/authSlice';
+import { useDispatch } from 'react-redux';
+import { signInUser } from '../../services/authService';
+import { setUser, setLoading } from '../../redux/slices/authSlice';
+import LoadingSpinner from '../../components/LoadingSpinner';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-
   const dispatch = useDispatch();
-  const authLoading = useSelector(selectAuthLoading);
-  const authError = useSelector(selectAuthError);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -32,24 +29,23 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
 
-    if (!isValidEmail(email)) {
+    if (!email.includes('@')) {
       Alert.alert('Error', 'Please enter a valid email address');
       return;
     }
 
+    setIsLoading(true);
+    dispatch(setLoading(true));
+
     try {
-      setIsLoading(true);
-      await dispatch(signInUser({ email, password })).unwrap();
+      const result = await signInUser(email, password);
+      dispatch(setUser(result.user));
     } catch (error) {
-      Alert.alert('Login Failed', error.message || 'An error occurred during login');
+      Alert.alert('Login Failed', error.message);
     } finally {
       setIsLoading(false);
+      dispatch(setLoading(false));
     }
-  };
-
-  const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
   };
 
   const handleGoogleLogin = () => {
@@ -58,47 +54,39 @@ const LoginScreen = ({ navigation }) => {
   };
 
   const handleForgotPassword = () => {
-    if (!email) {
-      Alert.alert('Error', 'Please enter your email address first');
-      return;
-    }
-    // TODO: Implement password reset
-    Alert.alert('Coming Soon', 'Password reset will be available soon!');
+    navigation.navigate('ForgotPassword');
   };
 
   return (
-    <LinearGradient
-      colors={['#3b82f6', '#1e40af']}
-      style={{ flex: 1 }}
-    >
+    <SafeAreaView className="flex-1 bg-white">
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1 }}
+        className="flex-1"
       >
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
-          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <View className="flex-1 justify-center px-6 py-8">
-            {/* Header */}
-            <View className="items-center mb-12">
-              <View className="w-24 h-24 bg-white rounded-full items-center justify-center shadow-lg mb-4">
-                <Text className="text-4xl font-bold text-blue-600">BX</Text>
+          {/* Header */}
+          <View className="px-6 pt-8 pb-6">
+            <View className="items-center mb-8">
+              <View className="w-20 h-20 bg-blue-500 rounded-full items-center justify-center mb-4">
+                <Ionicons name="book" size={40} color="white" />
               </View>
-              <Text className="text-3xl font-bold text-white text-center mb-2">
+              <Text className="text-3xl font-bold text-gray-900 mb-2">
                 Welcome Back
               </Text>
-              <Text className="text-white text-center text-lg opacity-90">
-                Sign in to your BlogifyX account
+              <Text className="text-gray-600 text-center">
+                Sign in to continue your blogging journey
               </Text>
             </View>
 
             {/* Login Form */}
-            <View className="bg-white rounded-2xl p-6 shadow-lg">
+            <View className="space-y-4">
               {/* Email Input */}
-              <View className="mb-4">
+              <View>
                 <Text className="text-gray-700 font-medium mb-2">Email</Text>
-                <View className="flex-row items-center border border-gray-300 rounded-xl px-4 py-3 bg-gray-50">
+                <View className="flex-row items-center border border-gray-300 rounded-lg px-4 py-3 bg-gray-50">
                   <Ionicons name="mail-outline" size={20} color="#6b7280" />
                   <TextInput
                     className="flex-1 ml-3 text-gray-900"
@@ -114,9 +102,9 @@ const LoginScreen = ({ navigation }) => {
               </View>
 
               {/* Password Input */}
-              <View className="mb-6">
+              <View>
                 <Text className="text-gray-700 font-medium mb-2">Password</Text>
-                <View className="flex-row items-center border border-gray-300 rounded-xl px-4 py-3 bg-gray-50">
+                <View className="flex-row items-center border border-gray-300 rounded-lg px-4 py-3 bg-gray-50">
                   <Ionicons name="lock-closed-outline" size={20} color="#6b7280" />
                   <TextInput
                     className="flex-1 ml-3 text-gray-900"
@@ -126,7 +114,6 @@ const LoginScreen = ({ navigation }) => {
                     onChangeText={setPassword}
                     secureTextEntry={!showPassword}
                     autoCapitalize="none"
-                    autoCorrect={false}
                   />
                   <TouchableOpacity
                     onPress={() => setShowPassword(!showPassword)}
@@ -144,37 +131,39 @@ const LoginScreen = ({ navigation }) => {
               {/* Forgot Password */}
               <TouchableOpacity
                 onPress={handleForgotPassword}
-                className="self-end mb-6"
+                className="self-end"
               >
-                <Text className="text-blue-600 font-medium">Forgot Password?</Text>
+                <Text className="text-blue-500 font-medium">Forgot Password?</Text>
               </TouchableOpacity>
 
               {/* Login Button */}
               <TouchableOpacity
                 onPress={handleLogin}
-                disabled={isLoading || authLoading}
-                className={`rounded-xl py-4 mb-4 ${
-                  isLoading || authLoading
-                    ? 'bg-gray-400'
-                    : 'bg-blue-600'
+                disabled={isLoading}
+                className={`bg-blue-500 rounded-lg py-4 items-center ${
+                  isLoading ? 'opacity-50' : ''
                 }`}
               >
-                <Text className="text-white text-center font-semibold text-lg">
-                  {isLoading || authLoading ? 'Signing In...' : 'Sign In'}
-                </Text>
+                {isLoading ? (
+                  <LoadingSpinner size="small" color="white" />
+                ) : (
+                  <Text className="text-white font-semibold text-lg">
+                    Sign In
+                  </Text>
+                )}
               </TouchableOpacity>
 
               {/* Divider */}
-              <View className="flex-row items-center mb-4">
+              <View className="flex-row items-center my-6">
                 <View className="flex-1 h-px bg-gray-300" />
                 <Text className="mx-4 text-gray-500">or</Text>
                 <View className="flex-1 h-px bg-gray-300" />
               </View>
 
-              {/* Google Login Button */}
+              {/* Google Login */}
               <TouchableOpacity
                 onPress={handleGoogleLogin}
-                className="flex-row items-center justify-center border border-gray-300 rounded-xl py-4 mb-6 bg-white"
+                className="flex-row items-center justify-center border border-gray-300 rounded-lg py-4 bg-white"
               >
                 <Ionicons name="logo-google" size={20} color="#ea4335" />
                 <Text className="ml-3 text-gray-700 font-medium">
@@ -183,24 +172,17 @@ const LoginScreen = ({ navigation }) => {
               </TouchableOpacity>
 
               {/* Sign Up Link */}
-              <View className="flex-row justify-center">
+              <View className="flex-row justify-center mt-6">
                 <Text className="text-gray-600">Don't have an account? </Text>
                 <TouchableOpacity onPress={() => navigation.navigate('Signup')}>
-                  <Text className="text-blue-600 font-medium">Sign Up</Text>
+                  <Text className="text-blue-500 font-medium">Sign Up</Text>
                 </TouchableOpacity>
               </View>
             </View>
-
-            {/* Error Message */}
-            {authError && (
-              <View className="mt-4 bg-red-100 border border-red-400 rounded-lg p-3">
-                <Text className="text-red-700 text-center">{authError}</Text>
-              </View>
-            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </SafeAreaView>
   );
 };
 
